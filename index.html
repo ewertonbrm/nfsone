@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Garagem DOS</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#171c24">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/js-dos@8.3.20/dist/js-dos.css">
+<style>
+:root{color-scheme:dark;--bg:#171c24;--fg:#eef1f5;--mut:#9aa6b8;--amar:#ffc400}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+main{max-width:34rem;margin:auto;padding:1.5rem}
+h1{margin:0;font-size:2.2rem;font-style:italic;border-bottom:6px dashed var(--amar)}
+label{display:block;margin-top:1.2rem;font-weight:600}
+small{display:block;color:var(--mut);font-weight:400}
+input,select{width:100%;margin-top:.3rem;color:var(--fg);background:var(--bg);font:inherit}
+button{font:inherit;font-weight:700;background:var(--amar);color:#171c24;border:0;border-radius:4px;padding:.6rem 1.2rem;cursor:pointer}
+#ligar{margin-top:1.5rem;width:100%}
+#tela{display:none;height:calc(100vh - 3.5rem)}
+#barra{display:none;padding:.5rem;height:2.5rem;gap:1rem;align-items:center}
+#erro{color:var(--amar)}
+</style>
+</head>
+<body>
+<main id="menu">
+  <h1>Garagem DOS</h1>
+  <p>Rode no navegador a sua cópia de <em>The Need for Speed</em> (DOS). Os arquivos ficam no seu aparelho.</p>
+  <label>CD do jogo<small>Um .iso, ou o .cue junto com o(s) .bin</small>
+    <input id="cd" type="file" multiple accept=".iso,.cue,.bin"></label>
+  <label>Pasta do jogo já instalado, em .zip<small>Opcional. Sem ela, instale pelo CD.</small>
+    <input id="zip" type="file" accept=".zip"></label>
+  <label>Programa para iniciar
+    <select id="exe"><option value="">Só abrir o prompt do DOS</option></select></label>
+  <label>Progresso salvo<small>Opcional. O arquivo baixado numa sessão anterior.</small>
+    <input id="save" type="file" accept=".zip"></label>
+  <button id="ligar">Ligar o DOS</button>
+  <p><button id="instalar" hidden>Instalar app</button></p>
+  <small id="offline">Preparando o modo offline…</small>
+  <p id="erro" role="alert"></p>
+</main>
+<div id="barra"><button id="baixar">Baixar progresso</button><span id="status"></span></div>
+<div id="tela"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/js-dos@8.3.20/dist/js-dos.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const bytes = async f => new Uint8Array(await f.arrayBuffer());
+let ci = null, convite = null;
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); convite = e; $('instalar').hidden = false;
+});
+$('instalar').onclick = async () => {
+  await convite.prompt(); $('instalar').hidden = true;
+};
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {
+    $('offline').textContent = 'Modo offline indisponível.';
+  });
+  navigator.serviceWorker.ready.then(() => $('offline').textContent = 'Emulador pronto para uso offline.');
+} else $('offline').textContent = 'Para instalar, abra o app por um endereço https.';
+
+$('zip').onchange = async () => {
+  $('exe').length = 1;
+  $('erro').textContent = '';
+  const f = $('zip').files[0];
+  if (!f) return;
+  try {
+    const z = await JSZip.loadAsync(f);
+    Object.keys(z.files).filter(n => /\.(exe|com|bat)$/i.test(n)).sort()
+      .forEach(n => $('exe').add(new Option(n, n)));
+  } catch { $('erro').textContent = 'Não consegui ler o .zip. Compacte a pasta de novo.'; }
+};
+
+$('ligar').onclick = async () => {
+  const cds = [...$('cd').files], zip = $('zip').files[0], save = $('save').files[0];
+  if (!cds.length && !zip) { $('erro').textContent = 'Escolha o CD ou o .zip do jogo.'; return; }
+  if (!window.Dos) { $('erro').textContent = 'O emulador não carregou. Verifique a internet.'; return; }
+  $('ligar').disabled = true;
+  try {
+    const fs = [];
+    if (zip) fs.push(await bytes(zip));
+    if (save) fs.push(await bytes(save));
+    for (const f of cds) fs.push({ path: f.name, contents: await bytes(f) });
+
+    const auto = ['@echo off', 'mount c .'];
+    const img = cds.find(f => /\.cue$/i.test(f.name)) || cds.find(f => /\.iso$/i.test(f.name));
+    if (img) auto.push(`imgmount d "${img.name}" -t iso`);
+    auto.push('c:');
+    const exe = $('exe').value;
+    if (exe) {
+      const partes = exe.split('/'), nome = partes.pop();
+      if (partes.length) auto.push('cd \\' + partes.join('\\'));
+      auto.push(nome);
+    }
+    const conf = ['[dosbox]', 'memsize=32', '[cpu]', 'core=auto', 'cycles=max',
+      '[sblaster]', 'sbtype=sb16', '[autoexec]', ...auto].join('\n');
+
+    $('menu').style.display = 'none';
+    $('barra').style.display = 'flex';
+    $('tela').style.display = 'block';
+    Dos($('tela'), {
+      pathPrefix: 'https://cdn.jsdelivr.net/npm/js-dos@8.3.20/dist/emulators/',
+      dosboxConf: conf, initFs: fs, autoStart: true, noCloud: true,
+      onEvent: (ev, c) => { if (ev === 'ci-ready') ci = c; }
+    });
+    window.onbeforeunload = e => e.preventDefault();
+  } catch (e) {
+    $('ligar').disabled = false;
+    $('erro').textContent = 'Não deu para iniciar: ' + e.message;
+  }
+};
+
+$('baixar').onclick = async () => {
+  const dados = ci && await ci.persist(true);
+  if (!dados) { $('status').textContent = 'Nada para salvar ainda.'; return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([dados]));
+  a.download = 'progresso-nfs.zip';
+  a.click();
+  $('status').textContent = 'Progresso baixado.';
+};
+</script>
+</body>
+</html>
