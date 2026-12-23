@@ -46,6 +46,8 @@ button{font:700 1rem system-ui,sans-serif;border-radius:12px;cursor:pointer;min-
 .steer .right{grid-area:2/3/3/5}
 .steer .dn{grid-area:3/2/4/4}
 .pedals{right:10px;bottom:calc(14px + env(safe-area-inset-bottom));width:38%;height:min(36%,16rem);grid-template-rows:.7fr 1fr 1.6fr}
+.gears{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.gears button{font-size:.85rem;padding:0;min-width:0}
 #pad .gas{background:#1f7a54}
 #pad .brake{background:#8d2c45}
 #typing{position:absolute;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px}

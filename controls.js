@@ -5,8 +5,8 @@ window.CorridaControls = (() => {
   const KEYS = { 'Seta ↑': 265, 'Seta ↓': 264, 'Seta ←': 263, 'Seta →': 262, 'Espaço': 32, 'Enter': 257,
     'Esc': 256, 'Ctrl': 341, 'Alt': 342, 'Shift': 340, 'Tab': 258 };
   for (let c = 48; c <= 90; c++) if (c <= 57 || c >= 65) KEYS[String.fromCharCode(c)] = c;
-  const DEFAULTS = { left: 263, right: 262, gas: 265, brake: 264, extra: 32 };
-  const NAMES = { left: 'Virar à esquerda', right: 'Virar à direita', gas: 'Acelerar', brake: 'Frear', extra: 'Extra / marcha' };
+  const DEFAULTS = { left: 263, right: 262, gas: 265, brake: 264, gearUp: 65, gearDown: 90 };
+  const NAMES = { left: 'Virar à esquerda', right: 'Virar à direita', gas: 'Acelerar', brake: 'Frear', gearUp: 'Subir marcha', gearDown: 'Reduzir marcha' };
   let map = { ...DEFAULTS }, ci = null, locked = false;
   try { map = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('corrida-teclas')) }; } catch {}
 
