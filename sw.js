@@ -1,5 +1,5 @@
-const CACHE = 'corrida-dos-v3';
-const SHELL = ['./', 'index.html', 'style.css', 'patch.js', 'app.js', 'manifest.webmanifest',
+const CACHE = 'corrida-dos-v4';
+const SHELL = ['./', 'index.html', 'style.css', 'patch.js', 'controls.js', 'app.js', 'manifest.webmanifest',
   'icons/favicon-32.png', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'icons/maskable-192.png', 'icons/maskable-512.png'];
 

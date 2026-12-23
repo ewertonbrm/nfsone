@@ -40,8 +40,38 @@
 </div>
 
 <div id="stage" hidden>
-  <div id="game"></div>
-  <button id="exit" aria-label="Sair do jogo">Sair</button>
+  <div id="screen"><div id="game"></div></div>
+  <nav id="bar">
+    <button data-tool id="keyboard">Teclado</button>
+    <button data-tool id="config">Teclas</button>
+    <button data-tool id="full">Tela cheia</button>
+    <button data-tool id="exit">Sair</button>
+  </nav>
+  <div id="pad" hidden>
+    <div class="menu-keys">
+      <button data-code="256">Esc</button>
+      <button id="lock" aria-pressed="false">Travar acelerador</button>
+      <button data-code="257">Enter</button>
+    </div>
+    <div class="steer">
+      <button data-code="265" class="up" aria-label="Seta para cima">▲</button>
+      <button data-act="left" class="left" aria-label="Virar à esquerda">◀</button>
+      <button data-act="right" class="right" aria-label="Virar à direita">▶</button>
+      <button data-code="264" class="dn" aria-label="Seta para baixo">▼</button>
+    </div>
+    <div class="pedals">
+      <button data-act="extra" class="extra">Extra</button>
+      <button data-act="brake" class="brake">Freio</button>
+      <button data-act="gas" class="gas">Acelera</button>
+    </div>
+  </div>
+  <input id="typing" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" aria-label="Digitar no jogo">
+  <div id="settings" hidden>
+    <h2>Teclas dos botões</h2>
+    <p>Use as mesmas teclas que o menu de controles do jogo mostra.</p>
+    <div id="keyList"></div>
+    <div><button id="resetKeys" class="ghost">Restaurar</button> <button id="closeConfig" class="primary">Pronto</button></div>
+  </div>
   <div id="boot">
     <p id="bootText" role="status">Carregando o emulador…</p>
     <pre id="log" hidden></pre>
@@ -49,6 +79,7 @@
   </div>
 </div>
 <script src="patch.js"></script>
+<script src="controls.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

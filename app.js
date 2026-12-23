@@ -96,11 +96,13 @@ $('play').onclick = async () => {
       dosboxConf: '[cpu]\ncycles=auto\n[autoexec]\nmount c .\nc:\nlotus.exe\n',
       initFs: [{ path: 'lotus.exe', contents: exe }, { path: 'lotus.dat', contents: data }],
       autoStart: true,
+      kiosk: true,
       onEvent: (event, ci) => {
         log('emulador: ' + event);
         if (event !== 'ci-ready') return;
         clearTimeout(timer);
         $('boot').hidden = true;
+        CorridaControls.attach(ci);
         ci?.events?.().onStdout?.(t => log('dos: ' + t.trim()));
       },
     });
