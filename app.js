@@ -18,6 +18,59 @@ async function idb(mode, run) {
 }
 const saved = () => idb('readonly', s => s.get('files'));
 
+// Salvar o jogo: o DOSBox-X grava o estado inteiro neste arquivo, e o app guarda uma cópia no aparelho
+const STATE_FILE = 'lotus.sav';
+const STATE_CONF = '[dosbox]\nsavefile=/home/web_user/' + STATE_FILE + '\nsaveremark=false\nforceloadstate=true\n';
+const savedState = () => idb('readonly', s => s.get('state'));
+const sleep = ms => new Promise(ok => setTimeout(ok, ms));
+const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+let toastTimer;
+function toast(t, ms = 3500) {
+  $('toast').textContent = t;
+  $('toast').hidden = false;
+  clearTimeout(toastTimer);
+  if (ms) toastTimer = setTimeout(() => $('toast').hidden = true, ms);
+}
+function setupStates(ci, state) {
+  const save = $('save'), load = $('load');
+  save.hidden = load.hidden = false;
+  load.disabled = !state;
+  save.onclick = async () => {
+    if (state && !confirm('Substituir o jogo salvo?')) return;
+    save.disabled = load.disabled = true;
+    toast('Salvando…', 0);
+    try {
+      ci.sendBackendEvent({ type: 'wc-trigger-event', event: 'hand_savestate' });
+      let fresh = null;
+      // O emulador demora um pouco para gravar; só vale um arquivo novo e com zip completo
+      for (let i = 0; i < 8 && !fresh; i++) {
+        await sleep(1500);
+        const changes = await ci.persist(true);
+        if (!changes) continue;
+        const file = (await unzip(changes.slice().buffer).catch(() => ({})))[STATE_FILE];
+        if (!file?.length || (state && same(file, state))) continue;
+        if (await unzip(file.slice().buffer).then(f => Object.keys(f).length > 0, () => false)) fresh = file;
+      }
+      if (!fresh) throw Error('o emulador não gravou o arquivo');
+      await idb('readwrite', s => s.put(fresh, 'state'));
+      navigator.storage?.persist?.();
+      state = fresh;
+      log('jogo salvo: ' + fresh.length + ' bytes');
+      toast('Jogo salvo neste aparelho.');
+    } catch (e) {
+      log('falha ao salvar: ' + e.message);
+      toast('Não consegui salvar: ' + e.message + '.', 6000);
+    }
+    save.disabled = false;
+    load.disabled = !state;
+  };
+  load.onclick = () => {
+    if (!confirm('Carregar o jogo salvo? O que você fez depois dele se perde.')) return;
+    ci.sendBackendEvent({ type: 'wc-trigger-event', event: 'hand_loadstate' });
+    log('pedido para carregar o jogo salvo');
+  };
+}
+
 function showReady() {
   $('play').disabled = false;
   $('drop').classList.add('ready');
@@ -88,24 +141,30 @@ $('play').onclick = async () => {
     let data = dat;
     data = patchGame(dat, { slow: $('slow').checked, fuel: $('fuel').checked });
     log('arquivos prontos; adversários ' + ($('slow').checked ? 'a 50%' : 'normais') + '; consumo ' + ($('fuel').checked ? 'a 50%' : 'normal'));
+    const states = $('states').checked;
+    const state = states ? await savedState() : null;
+    const initFs = [{ path: 'lotus.exe', contents: exe }, { path: 'lotus.dat', contents: data }];
+    // Vai uma cópia: o emulador pode transferir o buffer e esvaziar o original
+    if (state) initFs.push({ path: STATE_FILE, contents: state.slice() });
     await loadEmulator();
     log('js-dos carregado');
     timer = setTimeout(() => fail('O emulador não respondeu em 40 segundos.'), 40000);
     Dos($('game'), {
       pathPrefix: CDN + 'emulators/',
-      dosboxConf: '[cpu]\ncycles=auto\n[autoexec]\nmount c .\nc:\nlotus.exe\n',
-      initFs: [{ path: 'lotus.exe', contents: exe }, { path: 'lotus.dat', contents: data }],
+      dosboxConf: (states ? STATE_CONF : '') + '[cpu]\ncycles=auto\n[autoexec]\nmount c .\nc:\nlotus.exe\n',
+      initFs,
       autoStart: true,
-      // O salvamento de estado só existe no DOSBox-X, e os botões dele ficam no painel do js-dos
-      backend: $('states').checked ? 'dosboxX' : 'dosbox',
-      kiosk: !$('states').checked,
-      quickSave: $('states').checked,
+      // O salvamento de estado só existe no DOSBox-X; os botões são os do próprio app
+      backend: states ? 'dosboxX' : 'dosbox',
+      kiosk: true,
+      quickSave: false,
       onEvent: (event, ci) => {
         log('emulador: ' + event);
         if (event !== 'ci-ready') return;
         clearTimeout(timer);
         $('boot').hidden = true;
         CorridaControls.attach(ci);
+        if (states) setupStates(ci, state);
         ci?.events?.().onStdout?.(t => log('dos: ' + t.trim()));
       },
     });

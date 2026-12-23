@@ -37,7 +37,7 @@
       <input type="checkbox" id="fuel" role="switch" checked>
     </label>
     <label class="switch">
-      <span><b>Salvar estado (experimental)</b><small>Usa o DOSBox-X, com botões de salvar e carregar na lateral</small></span>
+      <span><b>Salvar o jogo (experimental)</b><small>Usa o DOSBox-X, com botões Salvar e Carregar no topo</small></span>
       <input type="checkbox" id="states" role="switch">
     </label>
     <button id="play" class="primary" disabled>Jogar</button>
@@ -50,6 +50,8 @@
 <div id="stage" hidden>
   <div id="screen"><div id="game"></div></div>
   <nav id="bar">
+    <button data-tool id="save" hidden>Salvar</button>
+    <button data-tool id="load" hidden>Carregar</button>
     <button data-tool id="keyboard">Teclado</button>
     <button data-tool id="config">Teclas</button>
     <button data-tool id="full">Tela cheia</button>
@@ -73,6 +75,7 @@
       <button data-act="gas" class="gas">Acelera</button>
     </div>
   </div>
+  <p id="toast" role="status" hidden></p>
   <input id="typing" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" aria-label="Digitar no jogo">
   <div id="settings" hidden>
     <h2>Teclas dos botões</h2>
