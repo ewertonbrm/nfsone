@@ -1,5 +1,5 @@
 (() => {
-const { unzip, halveOpponents } = window.CorridaPatch;
+const { unzip, patchGame } = window.CorridaPatch;
 const CDN = 'https://v8.js-dos.com/latest/';
 const $ = id => document.getElementById(id);
 const msg = t => $('msg').textContent = t;
@@ -86,8 +86,8 @@ $('play').onclick = async () => {
   try {
     const { exe, dat } = await saved();
     let data = dat;
-    if ($('slow').checked) data = halveOpponents(dat);
-    log('arquivos prontos; adversários ' + ($('slow').checked ? 'a 50%' : 'normais'));
+    data = patchGame(dat, { slow: $('slow').checked, fuel: $('fuel').checked });
+    log('arquivos prontos; adversários ' + ($('slow').checked ? 'a 50%' : 'normais') + '; consumo ' + ($('fuel').checked ? 'a 50%' : 'normal'));
     await loadEmulator();
     log('js-dos carregado');
     timer = setTimeout(() => fail('O emulador não respondeu em 40 segundos.'), 40000);

@@ -59,20 +59,25 @@ function store(data) {
 
 const hex = s => s.split(' ').map(x => parseInt(x, 16));
 const TAIL = '8b c3 2b 06 66 63 c1 e8 07 40 01 06 66 63 3b 1e 66 63 73 04 89 1e 66 63';
-const PATCHES = [ // [posição no código, bytes originais, bytes novos]
+const SLOW_CARS = [ // [posição no código, bytes originais, bytes novos]
   [0x62cc, '8b 4c 08 89 0e 5c 63', '8b 5c 08 89 1e 5c 63'],
   [0x62ed, '8b 1e 5c 63 03 1e f8 23 ' + TAIL, '03 1e f8 23 d1 eb ' + TAIL + ' 90 90'],
 ];
 
-function halveOpponents(dat) {
+// Gasolina: o fator que multiplica o consumo cai de 0x40 para 0x20
+const HALF_FUEL = [[0x66be, 'ba 40 00 f7 e2', 'ba 20 00 f7 e2']];
+
+function patchGame(dat, { slow, fuel }) {
+  const patches = [...(slow ? SLOW_CARS : []), ...(fuel ? HALF_FUEL : [])];
+  if (!patches.length) return dat;
   const name = String.fromCharCode(...dat.subarray(2, 10)).trim();
   if (name !== 'LOTUS') throw Error('lotus.dat diferente do esperado.');
   const exe = unpack(dat, (dat[10] | dat[11] << 8) * 512);
   const header = (exe[8] | exe[9] << 8) * 16;
-  for (const [at, from, to] of PATCHES) {
+  for (const [at, from, to] of patches) {
     const a = hex(from), b = hex(to);
     if (a.some((x, i) => exe[header + at + i] !== x))
-      throw Error('Esta versão do jogo é diferente; o ajuste de velocidade não foi aplicado.');
+      throw Error('Esta versão do jogo é diferente; desligue os ajustes para jogar.');
     exe.set(b, header + at);
   }
   const packed = store(exe), base = Math.ceil(dat.length / 512) * 512;
@@ -83,5 +88,5 @@ function halveOpponents(dat) {
 }
 
 
-return { unzip, halveOpponents };
+return { unzip, patchGame };
 })();
