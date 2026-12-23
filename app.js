@@ -96,7 +96,10 @@ $('play').onclick = async () => {
       dosboxConf: '[cpu]\ncycles=auto\n[autoexec]\nmount c .\nc:\nlotus.exe\n',
       initFs: [{ path: 'lotus.exe', contents: exe }, { path: 'lotus.dat', contents: data }],
       autoStart: true,
-      kiosk: true,
+      // O salvamento de estado só existe no DOSBox-X, e os botões dele ficam no painel do js-dos
+      backend: $('states').checked ? 'dosboxX' : 'dosbox',
+      kiosk: !$('states').checked,
+      quickSave: $('states').checked,
       onEvent: (event, ci) => {
         log('emulador: ' + event);
         if (event !== 'ci-ready') return;
@@ -108,7 +111,10 @@ $('play').onclick = async () => {
     });
   } catch (e) { clearTimeout(timer); fail(e.message); }
 };
-$('exit').onclick = () => location.reload();
+$('exit').onclick = () => confirm('Sair? O que não foi salvo se perde.') && location.reload();
+// Lembra a opção de salvamento entre visitas
+try { $('states').checked = localStorage.getItem('corrida-estados') === '1'; } catch {}
+$('states').onchange = () => { try { localStorage.setItem('corrida-estados', $('states').checked ? '1' : '0'); } catch {} };
 
 // Instalação
 addEventListener('beforeinstallprompt', e => {
