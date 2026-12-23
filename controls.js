@@ -3,12 +3,12 @@ window.CorridaControls = (() => {
   const $ = id => document.getElementById(id);
   // Códigos de tecla do emulador
   const KEYS = { 'Seta ↑': 265, 'Seta ↓': 264, 'Seta ←': 263, 'Seta →': 262, 'Espaço': 32, 'Enter': 257,
-    'Esc': 256, 'Ctrl': 341, 'Alt': 342, 'Shift': 340, 'Tab': 258 };
+    'Esc': 256, 'Ctrl': 341, 'Alt': 342, 'Shift': 340, 'Tab': 258, 'Insert': 260 };
   for (let c = 48; c <= 90; c++) if (c <= 57 || c >= 65) KEYS[String.fromCharCode(c)] = c;
-  const DEFAULTS = { left: 263, right: 262, gas: 265, brake: 264, gearUp: 65, gearDown: 90 };
+  const DEFAULTS = { left: 263, right: 262, gas: 257, brake: 260, gearUp: 265, gearDown: 264 }; // padrão do próprio jogo
   const NAMES = { left: 'Virar à esquerda', right: 'Virar à direita', gas: 'Acelerar', brake: 'Frear', gearUp: 'Subir marcha', gearDown: 'Reduzir marcha' };
   let map = { ...DEFAULTS }, ci = null, locked = false;
-  try { map = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('corrida-teclas')) }; } catch {}
+  try { map = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('corrida-teclas-v2')) }; } catch {}
 
   const held = new Map(), since = new Map(), fingers = new Map();
   function down(code) {
@@ -27,13 +27,20 @@ window.CorridaControls = (() => {
   }
   const codeOf = b => b.dataset.code ? Number(b.dataset.code) : map[b.dataset.act];
 
+  // Com o automático ligado, um toque em Enter precisa soltar e apertar de novo para os menus notarem
+  function pulse(code) {
+    if (!autoDown || code !== map.gas) return;
+    ci?.sendKeyEvent(code, false);
+    setTimeout(() => held.has(code) && ci?.sendKeyEvent(code, true), 80);
+  }
   function move(id, button) {
     const old = fingers.get(id);
     if (old?.button === button) return;
     if (old) { fingers.delete(id); up(old.code);
       if (![...fingers.values()].some(f => f.button === old.button)) old.button.classList.remove('on'); }
-    if (button) { const code = codeOf(button); fingers.set(id, { button, code }); down(code);
+    if (button) { const code = codeOf(button); fingers.set(id, { button, code }); pulse(code); down(code);
       button.classList.add('on'); navigator.vibrate?.(8); }
+    syncAuto();
   }
   const hit = e => document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-act],[data-code]') || null;
   const pad = $('pad');
@@ -48,11 +55,20 @@ window.CorridaControls = (() => {
   for (const type of ['pointerup', 'pointercancel']) pad.addEventListener(type, e => move(e.pointerId, null));
   pad.addEventListener('contextmenu', e => e.preventDefault());
 
+  // Acelerador automático: solta sozinho enquanto o freio estiver apertado
+  let autoDown = false;
+  function syncAuto() {
+    const braking = [...fingers.values()].some(f => f.button.dataset.act === 'brake');
+    const want = locked && !braking;
+    if (want === autoDown) return;
+    autoDown = want;
+    want ? down(map.gas) : up(map.gas);
+  }
   function setLock(on) {
-    if (on === locked) return;
     locked = on;
-    on ? down(map.gas) : up(map.gas);
     $('lock').setAttribute('aria-pressed', on);
+    $('lock').textContent = on ? 'Auto: ligado' : 'Auto acelerar';
+    syncAuto();
   }
   function releaseAll() { setLock(false); for (const id of [...fingers.keys()]) move(id, null); }
   $('lock').onclick = () => setLock(!locked);
@@ -83,7 +99,7 @@ window.CorridaControls = (() => {
     select.value = map[act];
     select.onchange = () => {
       releaseAll(); map[act] = Number(select.value);
-      try { localStorage.setItem('corrida-teclas', JSON.stringify(map)); } catch {}
+      try { localStorage.setItem('corrida-teclas-v2', JSON.stringify(map)); } catch {}
     };
     label.append(select); $('keyList').append(label);
   }
@@ -91,7 +107,7 @@ window.CorridaControls = (() => {
   $('closeConfig').onclick = () => $('settings').hidden = true;
   $('resetKeys').onclick = () => {
     map = { ...DEFAULTS };
-    try { localStorage.removeItem('corrida-teclas'); } catch {}
+    try { localStorage.removeItem('corrida-teclas-v2'); } catch {}
     for (const s of $('keyList').querySelectorAll('select')) s.value = map[s.dataset.for];
   };
 
