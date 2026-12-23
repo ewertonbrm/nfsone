@@ -1,33 +1,54 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#14171c">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Corrida DOS</title>
+<meta name="description" content="Rode o seu jogo de corrida DOS no navegador.">
+<meta name="theme-color" content="#120f24">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Corrida">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="https://v8.js-dos.com/latest/js-dos.css">
-<style>
- body{margin:0;background:#14171c;color:#e8eaee;font:16px/1.5 system-ui,sans-serif}
- main{max-width:34rem;margin:0 auto;padding:3rem 16px}
- h1{font-size:1.6rem;margin:0 0 .5rem}
- .box{display:block;border:2px dashed #596273;border-radius:10px;padding:1.5rem;margin:1.5rem 0}
- #msg{color:#ffcf66;min-height:1.5em;white-space:pre-wrap}
- #game{position:fixed;inset:0;display:none}
- button{display:block;width:100%;margin:1.5rem 0 .5rem;padding:.8rem;font:inherit;font-weight:700;border:0;border-radius:8px;background:#ffcf66;color:#14171c} button:disabled{opacity:.4}
-</style>
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main id="menu">
-  <h1>Corrida DOS</h1>
-  <p>Escolha o zip do jogo uma vez. Ele fica salvo só neste aparelho.</p>
-  <label class="box">Arquivo do jogo<br><input type="file" id="file" accept=".zip"></label>
-  <label><input type="checkbox" id="slow" checked> Adversários 50% mais lentos</label>
-  <button id="play" disabled>Jogar</button>
-  <p id="msg" role="status"></p>
-</main>
-<div id="game"></div>
-<script src="https://v8.js-dos.com/latest/js-dos.js"></script>
+<div id="menu">
+  <header class="hero">
+    <div class="sun" aria-hidden="true"></div>
+    <div class="road" aria-hidden="true"></div>
+    <h1>Corrida <span>DOS</span></h1>
+  </header>
+  <main>
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept=".zip,application/zip">
+      <strong id="dropTitle">Escolher o zip do jogo</strong>
+      <small id="dropHint">Toque ou arraste o arquivo. Ele fica só neste aparelho.</small>
+    </label>
+    <label class="switch">
+      <span><b>Adversários mais lentos</b><small>Metade da velocidade máxima</small></span>
+      <input type="checkbox" id="slow" role="switch" checked>
+    </label>
+    <button id="play" class="primary" disabled>Jogar</button>
+    <p id="msg" role="status"></p>
+    <button id="install" class="ghost" hidden>Instalar o app</button>
+    <p id="ios" class="note" hidden>Para instalar no iPhone: Compartilhar e depois "Adicionar à Tela de Início".</p>
+  </main>
+</div>
+
+<div id="stage" hidden>
+  <div id="game"></div>
+  <button id="exit" aria-label="Sair do jogo">Sair</button>
+  <div id="boot">
+    <p id="bootText" role="status">Carregando o emulador…</p>
+    <pre id="log" hidden></pre>
+    <button id="copy" class="ghost" hidden>Copiar diagnóstico</button>
+  </div>
+</div>
+<script src="patch.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
