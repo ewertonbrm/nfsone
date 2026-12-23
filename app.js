@@ -1,3 +1,5 @@
+(() => {
+const { unzip, halveOpponents } = window.CorridaPatch;
 const CDN = 'https://v8.js-dos.com/latest/';
 const $ = id => document.getElementById(id);
 const msg = t => $('msg').textContent = t;
@@ -52,7 +54,7 @@ function fail(t) {
   $('log').hidden = $('copy').hidden = false;
 }
 let playing = false;
-addEventListener('error', e => playing && log('script: ' + e.message));
+addEventListener('error', e => playing && log('script: ' + e.message + (e.filename ? ' @ ' + e.filename.split('/').pop() + ':' + e.lineno + ':' + e.colno : '')));
 addEventListener('unhandledrejection', e => playing && log('promessa: ' + (e.reason?.message || e.reason)));
 $('copy').onclick = () => navigator.clipboard.writeText(navigator.userAgent + '\n' + lines.join('\n'))
   .then(() => $('copy').textContent = 'Copiado', () => $('copy').textContent = 'Selecione o texto e copie');
@@ -62,12 +64,17 @@ function loadEmulator() {
   const css = document.createElement('link');
   css.rel = 'stylesheet'; css.href = CDN + 'js-dos.css';
   document.head.prepend(css);
-  return new Promise((ok, no) => {
+  // Com CORS o navegador informa o erro real; sem CORS é a segunda tentativa
+  const add = cors => new Promise((ok, no) => {
     const s = document.createElement('script');
+    if (cors) s.crossOrigin = 'anonymous';
     s.src = CDN + 'js-dos.js';
     s.onload = ok;
-    s.onerror = () => no(Error('Não consegui baixar o emulador de v8.js-dos.com. Verifique a internet ou bloqueadores.'));
+    s.onerror = () => { s.remove(); no(Error('Não consegui baixar o emulador de v8.js-dos.com. Verifique a internet ou bloqueadores.')); };
     document.head.append(s);
+  });
+  return add(true).catch(() => add(false)).then(() => {
+    if (typeof window.Dos !== 'function') throw Error('O emulador foi baixado, mas falhou ao iniciar.');
   });
 }
 
@@ -113,3 +120,4 @@ if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !navigator.standalone) $('i
 saved().then(v => v && showReady()).catch(e => msg(e.message));
 if (location.protocol === 'file:') msg('Abra por um endereço http ou https, não direto do arquivo.');
 else navigator.serviceWorker?.register('sw.js');
+})();

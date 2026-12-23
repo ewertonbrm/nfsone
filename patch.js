@@ -1,3 +1,5 @@
+// Isolado: nada vaza para o escopo global, onde o emulador declara os próprios nomes
+window.CorridaPatch = (() => {
 // Leitura do zip e ajuste de velocidade dos adversários
 async function unzip(buf) {
   const u = new Uint8Array(buf), v = new DataView(buf), files = {};
@@ -80,3 +82,6 @@ function halveOpponents(dat) {
   return out;
 }
 
+
+return { unzip, halveOpponents };
+})();
